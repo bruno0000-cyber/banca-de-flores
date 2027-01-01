@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Banca de Flores</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%E2%9C%BF%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#17352c;--card:#fff8e9;--ink:#25201b;--ac:#e4572e}
 *{box-sizing:border-box}
@@ -17,6 +18,8 @@ h2{font-size:14px;margin:0 0 8px}
 button{font:inherit;border:2px solid #d8cbb0;background:#fff;color:var(--ink);border-radius:10px;padding:8px 11px;cursor:pointer}
 button.on{border-color:var(--ac);background:#ffe3d6}
 button.main{background:var(--ac);border-color:var(--ac);color:#fff;flex:1}
+button:disabled{cursor:not-allowed;opacity:.55}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
 input,textarea{width:100%;font:inherit;padding:8px;border:2px solid #d8cbb0;border-radius:10px;margin-top:6px;background:#fff;color:var(--ink)}
 body{background:#f5e6d3 repeating-linear-gradient(90deg,#6f8a5c40 0 22px,transparent 22px 56px);font-family:"Comic Sans MS","Chalkboard SE",cursive}
 h1{color:#8a3f52;background:#fffaf0;border:3px dashed #d98a9a;border-radius:18px;padding:6px}
@@ -34,7 +37,7 @@ section{border:2px solid #d9b98c}
 <main>
 <h1>Banca de Flores</h1>
 <canvas id="c" width="900" height="1125" aria-label="Seu buquê"></canvas>
-<section><h2>Flores (até 15)</h2><div class="row" id="fl"></div></section>
+<section><h2>Flores (<span id="fl-count">3</span>/15)</h2><div class="row" id="fl"></div></section>
 <section><h2>Embrulho</h2><div class="row" id="ho"></div></section>
 <section><h2>Laço</h2><div class="row" id="la"></div></section>
 <section><h2>Bilhete</h2>
@@ -242,12 +245,25 @@ for(const b of $('fl').children){
 }
 g=main;
 function paint(){
-  for(const id of ['ho','la'])for(const b of $(id).children)b.classList.toggle('on',b.dataset.k===$(id).get());
+  for(const id of ['ho','la'])for(const b of $(id).children){
+    const selected=b.dataset.k===$(id).get();
+    b.classList.toggle('on',selected);
+    b.setAttribute('aria-pressed',String(selected));
+  }
+  $('fl-count').textContent=list.length;
+  for(const b of $('fl').children){
+    b.disabled=list.length>=15;
+    b.setAttribute('aria-pressed', 'false');
+  }
   draw();
 }
 const blob=()=>new Promise(r=>$('c').toBlob(r,'image/png'));
 async function save(){
-  const a=document.createElement('a');a.href=URL.createObjectURL(await blob());a.download='buque.png';a.click();
+  const image=await blob();
+  if(!image){return;}
+  const url=URL.createObjectURL(image);
+  const a=document.createElement('a');a.href=url;a.download='buque.png';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 $('save').onclick=save;
 $('send').onclick=async()=>{
